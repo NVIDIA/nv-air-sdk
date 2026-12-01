@@ -13,6 +13,7 @@ from typing import Any, Iterator, List, Literal, TypedDict
 from air_sdk.air_model import AirModel, BaseEndpointAPI, PrimaryKey
 from air_sdk.bc.cloud_init import CloudInit
 from air_sdk.endpoints import UserConfig
+from air_sdk.endpoints.devices import Device, DeviceEndpointAPI
 from air_sdk.endpoints.history import HistoryModelMixin
 from air_sdk.endpoints.images import Image
 from air_sdk.endpoints.interfaces import Interface, InterfaceEndpointAPI
@@ -22,6 +23,8 @@ from air_sdk.endpoints.services import Service, ServiceEndpointAPI
 from air_sdk.endpoints.simulations import Simulation
 from air_sdk.endpoints.systems import System
 from air_sdk.types import (
+    DevicePciConfig,
+    DeviceVmConfigWrite,
     InterfaceBreakoutEntry,
     NodeBreakoutOption,
     NodeManagementInterfaceInfo,
@@ -121,6 +124,14 @@ class Node(HistoryModelMixin, AirModel):
         management_interfaces: Mapping of interface name to management address
             info (for example `eth0`, `eth1`). Absent when the node has no
             management addresses.
+        emulation_type: Emulation type this node was created with, or `None`
+            for a node with no simulator behind it
+        model: Hardware model the node emulates
+        number_of_ports: Ports the node emulates, as resolved at create
+        port_type: Port type the node emulates (for example `ethernet`)
+        default_split: Port split override the node was created with, or `None`
+            when it uses the platform's own default
+        simulator_config: Simulator-engine configuration for this node
     """
 
     id: str
@@ -144,6 +155,12 @@ class Node(HistoryModelMixin, AirModel):
     cdrom: NodeCDROM | None
     storage_pci: dict[str, StoragePCIField] | None
     management_interfaces: dict[str, NodeManagementInterfaceInfo] | None
+    emulation_type: str | None
+    model: str | None
+    number_of_ports: int | None
+    port_type: str | None
+    default_split: str | None
+    simulator_config: dict[str, Any] | None
 
     placement_group: str = ''
 
@@ -168,6 +185,7 @@ class Node(HistoryModelMixin, AirModel):
         cdrom: NodeCDROMWrite | None = ...,
         storage_pci: dict[str, StoragePCIField] | None = ...,
         management_interfaces: dict[str, NodeManagementInterfaceInfo] = ...,
+        simulator_config: dict[str, Any] = ...,
     ) -> None:
         """Update the node's properties.
 
@@ -186,6 +204,8 @@ class Node(HistoryModelMixin, AirModel):
             pos_x: X position of the node
             pos_y: Y position of the node
             management_interfaces: Per-interface management addresses
+            simulator_config: Simulator-engine configuration; the payload
+                replaces the stored config wholesale
             labels: Labels of the node
             placement_group: Case-sensitive co-location group, at most 64
                 characters. Omit to leave unchanged; pass `''` to clear.
@@ -269,6 +289,94 @@ class Node(HistoryModelMixin, AirModel):
         Example:
             >>> for link in node.links.list():
             ...     print(link.id)
+        """
+        ...
+
+    @property
+    def devices(self) -> DeviceEndpointAPI:
+        """Access the devices endpoint for this node's children.
+
+        Returns:
+            DeviceEndpointAPI instance filtered to this node's children
+
+        Example:
+            >>> for device in node.devices.list():
+            ...     print(device.name)
+        """
+        ...
+
+    def add_device(
+        self,
+        *,
+        name: str,
+        emulation_type: str,
+        model: str = ...,
+        number_of_ports: int = ...,
+        port_type: str = ...,
+        default_split: str = ...,
+        pci_config: DevicePciConfig = ...,
+        vm_config: DeviceVmConfigWrite = ...,
+        simulator_image: Image | PrimaryKey = ...,
+        simulator_config: dict[str, Any] = ...,
+    ) -> Device:
+        """Plug a device into this node.
+
+        The device is created under this node, so there is no `parent` to pass.
+        The remaining arguments are those of `api.devices.create()`.
+
+        Args:
+            name: Name of the device, unique among this node's children across
+                all kinds
+            emulation_type: Emulation type to create (e.g. `DPU_ETHERNET`,
+                `NIC_ETHERNET`)
+            model: (optional) Hardware model to emulate (e.g. `bluefield4`,
+                `connectx7`); defaults to the manifest's first platform
+            number_of_ports: (optional) Ports to emulate, from the model's own
+                options
+            port_type: (optional) Port type to emulate; defaults from the model
+            default_split: (optional) Port split to build the device's
+                interfaces at, from the platform's own `split_options`
+            pci_config: (optional) The slot on this node; auto-assigned to the
+                next free one when omitted
+            vm_config: (optional) The node this device runs. Optional for an
+                emulation type hosted inside its parent with a default OS image
+                (a DPU's BMC): omit it, or omit `image` inside it, to take the
+                manifest's default
+            simulator_image: (optional) Pin a simulator build instead of letting
+                the API pick one
+            simulator_config: (optional) Simulator-engine knobs; only keys the
+                manifest declares are accepted
+
+        Returns:
+            The created Device instance
+
+        Example:
+            >>> nic = host.add_device(
+            ...     name='nic0',
+            ...     emulation_type='NIC_ETHERNET',
+            ...     model='connectx7',
+            ... )
+        """
+        ...
+
+    def list_devices(
+        self,
+        *,
+        name: str = ...,
+        search: str = ...,
+        limit: int = ...,
+        offset: int = ...,
+        ordering: str = ...,
+        **params: Any,
+    ) -> Iterator[Device]:
+        """This node's children -- DPUs and NICs alike, in one call.
+
+        Returns:
+            Iterator of Device instances
+
+        Example:
+            >>> for device in host.list_devices():
+            ...     print(device.name, device.has_os)
         """
         ...
 
@@ -463,6 +571,15 @@ class NodeEndpointAPI(BaseEndpointAPI[Node]):
         cdrom: NodeCDROMWrite | None = ...,
         storage_pci: dict[str, StoragePCIField] | None = ...,
         management_interfaces: dict[str, NodeManagementInterfaceInfo] = ...,
+        emulation_type: str = ...,
+        model: str = ...,
+        number_of_ports: int = ...,
+        port_type: str = ...,
+        simulator_image: Image | PrimaryKey = ...,
+        simulator_config: dict[str, Any] = ...,
+        default_split: str = ...,
+        platform_information_version: str = ...,
+        os_template_version: str = ...,
     ) -> Node:
         """Create a new node.
 
@@ -490,6 +607,23 @@ class NodeEndpointAPI(BaseEndpointAPI[Node]):
                 attach, or `None` to leave empty
             storage_pci: (optional) Storage PCI of the node
             management_interfaces: (optional) Per-interface management addresses
+            emulation_type: (optional) Emulation type to create the node as;
+                omit for a plain node
+            model: (optional) Hardware model to emulate; required whenever
+                `emulation_type` is set
+            number_of_ports: (optional) Ports to emulate, from the model's
+                own options
+            port_type: (optional) Port type to emulate; defaults from the model
+            simulator_image: (optional) Pin a simulator build instead of
+                letting resolution pick the newest matching one
+            simulator_config: (optional) Simulator-engine knobs; only keys the
+                manifest declares are accepted
+            default_split: (optional) Port split to build the node's interfaces
+                at, from the platform's own `split_options`
+            platform_information_version: (optional) Pin the Platform
+                Information version, instead of the default the OS image's
+                manifest points at
+            os_template_version: (optional) Pin the OS Template version
 
         Returns:
             The created node instance
@@ -511,6 +645,29 @@ class NodeEndpointAPI(BaseEndpointAPI[Node]):
             ...     image=image,
             ...     name='my-node',
             ...     cdrom={'image': 'image-id'},
+            ... )
+
+            >>> # create an emulated switch on a specific platform
+            >>> switch = api.nodes.create(
+            ...     simulation=sim,
+            ...     image=image,
+            ...     name='switch01',
+            ...     emulation_type='SWITCH_ETHERNET',
+            ...     model='sn5600',
+            ...     number_of_ports=64,
+            ... )
+            >>> switch.default_split  # the split its interfaces were built at
+            '1x'
+
+            >>> # pin the platform rows instead of taking the image's defaults
+            >>> switch = api.nodes.create(
+            ...     simulation=sim,
+            ...     image=image,
+            ...     name='switch02',
+            ...     emulation_type='SWITCH_ETHERNET',
+            ...     model='sn5600',
+            ...     platform_information_version='1.2.0',
+            ...     os_template_version='3.4.0',
             ... )
         """
 
@@ -593,6 +750,7 @@ class NodeEndpointAPI(BaseEndpointAPI[Node]):
         cdrom: NodeCDROMWrite | None = ...,
         storage_pci: dict[str, StoragePCIField] | None = ...,
         management_interfaces: dict[str, NodeManagementInterfaceInfo] = ...,
+        simulator_config: dict[str, Any] = ...,
     ) -> Node:
         """Update a specific node by ID.
 
@@ -619,6 +777,8 @@ class NodeEndpointAPI(BaseEndpointAPI[Node]):
                 replace, or `None` to eject
             storage_pci: Storage PCI of the node
             management_interfaces: Per-interface management addresses
+            simulator_config: Simulator-engine configuration; the payload
+                replaces the stored config wholesale
 
         Example:
             # using node object
@@ -653,6 +813,7 @@ class NodeEndpointAPI(BaseEndpointAPI[Node]):
         cdrom: NodeCDROMWrite | None = ...,
         storage_pci: dict[str, StoragePCIField] | None = ...,
         management_interfaces: dict[str, NodeManagementInterfaceInfo] = ...,
+        simulator_config: dict[str, Any] = ...,
     ) -> Node:
         """Patch a specific node by ID.
 
@@ -680,6 +841,8 @@ class NodeEndpointAPI(BaseEndpointAPI[Node]):
             storage_pci: Storage PCI of the node
             metadata: Custom metadata for the node (JSON string)
             management_interfaces: Per-interface management addresses
+            simulator_config: Simulator-engine configuration; the payload
+                replaces the stored config wholesale
 
         Returns:
             The patched Node object

@@ -25,6 +25,8 @@ class ImagePublishAccessRecord(AirModel):
         image: The image the request is for (foreign key — lazily resolved)
         image_name: Name of the image at the time of the request
         image_version: Version of the image at the time of the request
+        image_provider: Provider of the image (VM or CONTAINER), or None
+        image_hidden: Whether the image is hidden from other organizations, or None
         requested_by: Email of the user who submitted the request, or None
         requested_at: When the current request was submitted, or None if cancelled
         requesting_org: Org's readable_name (display_name or ngc_org_name), or None
@@ -48,6 +50,8 @@ class ImagePublishAccessRecord(AirModel):
     image: Image
     image_name: str
     image_version: str
+    image_provider: str | None
+    image_hidden: bool | None
     requested_by: str | None
     requested_at: datetime | None
     requesting_org: str | None

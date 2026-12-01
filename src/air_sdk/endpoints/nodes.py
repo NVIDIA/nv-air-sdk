@@ -24,6 +24,7 @@ from air_sdk.types import NodeBreakoutOption, NodeManagementInterfaceInfo
 from air_sdk.utils import join_urls, raise_if_invalid_response, validate_payload_types
 
 if TYPE_CHECKING:
+    from air_sdk.endpoints.devices import Device, DeviceEndpointAPI
     from air_sdk.endpoints.interfaces import Interface, InterfaceEndpointAPI
     from air_sdk.endpoints.links import LinkEndpointAPI
     from air_sdk.endpoints.node_instructions import NodeInstructionEndpointAPI
@@ -55,6 +56,12 @@ class Node(HistoryModelMixin, BaseCompatMixin, NodeCompatMixin, AirModel):
     management_interfaces: dict[str, NodeManagementInterfaceInfo] | None = field(
         default=None, repr=False
     )
+    emulation_type: str | None = field(default=None, repr=False)
+    model: str | None = field(default=None, repr=False)
+    number_of_ports: int | None = field(default=None, repr=False)
+    port_type: str | None = field(default=None, repr=False)
+    default_split: str | None = field(default=None, repr=False)
+    simulator_config: dict[str, Any] | None = field(default=None, repr=False)
     placement_group: str = field(default='', repr=False)
 
     @classmethod
@@ -127,6 +134,23 @@ class Node(HistoryModelMixin, BaseCompatMixin, NodeCompatMixin, AirModel):
         from air_sdk.endpoints.links import LinkEndpointAPI
 
         return LinkEndpointAPI(self.__api__, default_filters={'node': str(self.__pk__)})
+
+    @property
+    def devices(self) -> DeviceEndpointAPI:
+        from air_sdk.endpoints.devices import DeviceEndpointAPI
+
+        return DeviceEndpointAPI(
+            self.__api__, default_filters={'parent': str(self.__pk__)}
+        )
+
+    @validate_payload_types
+    def add_device(self, **kwargs: Any) -> Device:
+        """Plug a device into this node."""
+        return self.devices.create(parent=self, **kwargs)
+
+    def list_devices(self, **kwargs: Any) -> Iterator[Device]:
+        """This node's children -- DPUs and NICs alike, in one call."""
+        return self.devices.list(**kwargs)
 
 
 class NodeEndpointAPI(

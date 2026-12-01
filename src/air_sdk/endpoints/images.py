@@ -133,9 +133,14 @@ class Image(HistoryModelMixin, BaseCompatMixin, ImageCompatMixin, AirModel):
         default_password: Default password for the image
         emulation_type: The types of emulation the image supports
         emulation_version: The version of the emulation the image supports
-        provider: Provider of the image
+        provider: Provider of the image: `VM` (a disk image), `CONTAINER` (a simulator
+            image) or `FILE` (a raw file handed to a simulator as-is: the OS of a device
+            hosted inside its parent, such as a BMC, set as a manifest's default OS image
+            or passed as `vm_config.image`)
         published: Whether the image is published
         publicly_published: Whether a published image is publicly accessible
+        hidden: Whether the image is hidden from organizations that do not own it,
+            or None when the API does not report it
         upload_status: Status of the image upload
         last_uploaded_at: Timestamp when the image was last uploaded
         size: Size of the image
@@ -156,6 +161,7 @@ class Image(HistoryModelMixin, BaseCompatMixin, ImageCompatMixin, AirModel):
     # Configuration fields
     published: bool = field(repr=False)
     publicly_published: bool = field(repr=False)
+    hidden: bool | None = field(repr=False)
     includes_air_agent: bool = field(repr=False)
     cpu_arch: str = field(repr=False)
     default_username: str = field(repr=False)

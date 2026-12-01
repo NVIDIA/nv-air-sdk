@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES.
 # All rights reserved.
 # SPDX-License-Identifier: MIT
 
@@ -37,6 +37,13 @@ class InitData(TypedDict):
     """Data structure for init executor type (input for create)."""
 
     hostname: str  # The hostname to set for the node
+
+class ReachabilityCheck(TypedDict, total=False):
+    """Reachability check for `wait_for_network` (input for create)."""
+
+    reachability_ip: str | None  # IPv4 address to check
+    timeout: int  # How long to wait for the check, in seconds
+    vrf: str | None  # VRF to check reachability in
 
 # Output types (returned from API - with executor field)
 class ShellDataResponse(ShellData):
@@ -133,6 +140,8 @@ class NodeInstructionEndpointAPI(BaseEndpointAPI[NodeInstruction]):
         data: ShellData | FileData | InitData,
         name: str | None = ...,
         run_again_on_rebuild: bool | None = ...,
+        wait_for_network: bool = ...,
+        reachability_check: ReachabilityCheck | None = ...,
     ) -> NodeInstruction:
         """Create a new node instruction.
 
@@ -154,6 +163,11 @@ class NodeInstructionEndpointAPI(BaseEndpointAPI[NodeInstruction]):
                     Contains: 'hostname' (hostname to set for the node)
 
             run_again_on_rebuild: (optional) Whether to run instruction again on rebuild
+            wait_for_network: (optional) Whether to wait until the node is reachable
+                over the network before running the instruction
+            reachability_check: (optional) How to check that the node is reachable
+                when waiting for the network: `reachability_ip`, `timeout` in
+                seconds, and `vrf`
 
         Returns:
             The created NodeInstruction instance

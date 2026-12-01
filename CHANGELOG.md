@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [1.13.0] - 2026-12-01
+- `api.devices.create()` and `api.devices.list()` take a device as `parent` (a DPU) as well as a node, so a device that hosts others is used like a node: `bmc = dpu.add_device(name='bmc1', emulation_type='BMC')`, `dpu.list_devices()`, `dpu.devices.list()`. Needs an API with the matching change.
+- `Device.parent` is the `Node` a device plugs into, or the `Device` hosting it (a DPU for its BMC), and the new read-only `Device.parent_type` (`node` or `device`) says which without a request. Against an Air release that does not report `parent_type` yet, every parent is a node and `parent_type` reads `node`.
+- Added `Device.simulation`, the simulation of the node a device descends from, following the parents up from a hosted device. `Device.reset()` uses it. A device hosted inside its parent (a DPU's BMC) is reset with its parent, not on its own: `dpu.reset()` resets the BMC along with it, and the API refuses a reset naming the BMC alone, which `Device.reset()` and `api.devices.bulk_reset()` raise as `AirUnexpectedResponse`. A BMC named alongside its DPU in `bulk_reset()` is dropped by the API and reset with the DPU.
+- A device hosted inside its parent with a default OS image (a DPU's BMC) needs no `image` in `vm_config`, and no `vm_config` at all: omit either in `api.devices.create()` and `Node.add_device()` to take the manifest's default. `model` is optional for it too and defaults to the manifest's first platform.
+- `api.images.list(provider=...)` accepts `FILE`, the provider of a raw file handed to a simulator as-is, such as a BMC OS image.
+- Added `hosting`, `os_read_only` and `default_os_image` to `PluginImageManifest`. `hosting` and `os_read_only` are set at create; `default_os_image` can also be changed afterwards with `manifest.update(default_os_image=...)` or `api.plugin_image_manifests.patch(...)`, and `None` clears it.
+- Added `hidden` to `Image`, which hides an image from organizations that do not own it.
+- Added `image_provider` and `image_hidden` to `ImagePublishAccessRecord`, which report the provider and `hidden` value of the record's image.
+- Reading the ID of a related object no longer requires an API call.
+- Added support for emulated nodes and devices.
+- Added device instructions: a new `api.device_instructions` endpoint and `Device.instructions`.
+- Added `device` to `Interface`, so `api.interfaces.create()` can attach an interface to a device, and `api.interfaces.list(device=...)` lists the interfaces of a device.
+
 # [1.12.0] - 2026-11-17
 - Fixed the deprecated `links.bulk_create()` rejecting a tuple, generator or other iterable of link dicts with `TypeError` since 1.13.0. It again accepts any iterable of link dicts, as it did in 1.11.0, not only a list. Passing a string, bytes or a single dict instead of an iterable of dicts raises `TypeError` with a clear message.
 - Added breakout options for nodes managed by a platform: you can now see how a node's physical ports are currently split, which splits each supports, and which interfaces each carries.

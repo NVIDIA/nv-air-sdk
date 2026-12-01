@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Iterator, List, Literal
 
 from air_sdk.air_model import AirModel, BaseEndpointAPI, PrimaryKey
+from air_sdk.endpoints.devices import Device
 from air_sdk.endpoints.links import LinkEndpointAPI
 from air_sdk.endpoints.nodes import Node
 from air_sdk.endpoints.services import ServiceEndpointAPI
@@ -39,6 +40,9 @@ class Interface(AirModel):
         interface_role: The role of the interface
         scalable_unit: The scalable unit number of the interface
         split: The breakout (split) factor of the interface
+        device: The device (NIC or DPU) plugged into `node` that this
+            interface belongs to. `None` for an interface on the node
+            itself. Set at creation time and read-only afterwards.
     """
 
     id: str
@@ -54,6 +58,7 @@ class Interface(AirModel):
     interface_role: str | None
     scalable_unit: int | None
     split: str | None
+    device: Device | None
 
     @classmethod
     def get_model_api(cls) -> type[InterfaceEndpointAPI]: ...
@@ -188,6 +193,7 @@ class InterfaceEndpointAPI(BaseEndpointAPI[Interface]):
         interface_role: str | None | _MISSING_TYPE = ...,
         scalable_unit: int | None | _MISSING_TYPE = ...,
         split: str | None | _MISSING_TYPE = ...,
+        device: Device | PrimaryKey | _MISSING_TYPE = ...,
     ) -> Interface:
         """Create a new interface.
 
@@ -205,6 +211,9 @@ class InterfaceEndpointAPI(BaseEndpointAPI[Interface]):
                 for nodes managed by a platform where the
                 `name`/`split` pair must match the platforms specifications; when unset,
                 the interface is created at the platform's default split.
+            device: An already-created NIC or DPU on `node` that this
+                interface belongs to. `node` must be emulated and the device
+                must already be plugged into it. Read-only after creation.
 
         Returns:
             The created Interface instance
@@ -216,6 +225,11 @@ class InterfaceEndpointAPI(BaseEndpointAPI[Interface]):
             >>> # On a platform-managed node, name/split must match the platforms
             >>> # specifications.
             >>> interface = api.interfaces.create(name='swp1s1', node=node, split='2x')
+            >>>
+            >>> # Attach the interface to a NIC or DPU already plugged into the node
+            >>> device = api.devices.get('device-id')
+            >>> interface = api.interfaces.create(name='p0', node=node, device=device)
+            >>> interface = api.interfaces.create(name='p0', node=node, device=device.id)
 
         """
         ...
@@ -223,6 +237,7 @@ class InterfaceEndpointAPI(BaseEndpointAPI[Interface]):
     def list(  # type: ignore[override]
         self,
         *,
+        device: Device | PrimaryKey | _MISSING_TYPE = ...,
         interface_type: Literal['DATA_PLANE_INTF', 'PCIE_INTF', 'OOB_INTF']
         | _MISSING_TYPE = ...,
         mac_address: str | _MISSING_TYPE = ...,
@@ -238,6 +253,7 @@ class InterfaceEndpointAPI(BaseEndpointAPI[Interface]):
         """List all interfaces with optional filtering.
 
         Args:
+            device: Filter by the NIC or DPU the interfaces belong to
             interface_type: Filter by interface type
             mac_address: Filter by MAC address
             name: Filter by name
@@ -259,6 +275,10 @@ class InterfaceEndpointAPI(BaseEndpointAPI[Interface]):
 
             >>> # Filter by interface type
             >>> for interface in api.interfaces.list(interface_type='DATA_PLANE_INTF'):
+            ...     print(interface.name)
+
+            >>> # Interfaces of a NIC or DPU
+            >>> for interface in api.interfaces.list(device=device):
             ...     print(interface.name)
 
             >>> # Search by name

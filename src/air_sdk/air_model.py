@@ -316,12 +316,17 @@ class ForeignKeyMixin(Generic[TAirModel_co]):
         return self.__fk__
 
     def __getattribute__(self, name: str) -> Any:
-        """Loads the instance upon initial access to an exposed attribute."""
+        """Loads the instance upon initial access to an exposed attribute.
+
+        The primary key is already known, so reading it does not load the instance.
+        """
         if (
             not is_dunder(name)
             and as_field(self, name) is not None
             and not self.__fk_resolved__
         ):
+            if name == self.primary_key_field:
+                return str(self.__fk__)
             self.__refresh__()
             self.__fk_resolved__ = True
 
@@ -474,12 +479,20 @@ class BaseEndpointAPI(EndpointMethodMixin, Generic[TAirModel_co]):
                 special_fields[field.name] = None
         return special_fields
 
+    def get_field_hint(self, field: Field[Any], data: DataDict) -> Any:
+        """The type hint `field` is parsed with for the payload `data`.
+
+        The declared annotation by default; an endpoint whose field's type
+        depends on another field of the payload overrides this.
+        """
+        return self.model_cls_type_hints[field.name]
+
     def parse_provided_fields(
         self, dc_fields: list[Field[Any]], data: DataDict
     ) -> DataDict:
         return {
             field.name: self.parse_field(
-                self.model_cls_type_hints[field.name],
+                self.get_field_hint(field, data),
                 field.metadata,
                 data[field.name],
                 f'field `{field.name}` of `{self.model.__name__}`',

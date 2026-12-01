@@ -49,6 +49,10 @@ __all__ = [
     # endpoints
     'Checkpoint',
     'CheckpointEndpointAPI',
+    'Device',
+    'DeviceEndpointAPI',
+    'DeviceInstruction',
+    'DeviceInstructionEndpointAPI',
     'OSImageManifest',
     'OSImageManifestEndpointAPI',
     'OSTemplate',
@@ -130,6 +134,8 @@ if TYPE_CHECKING:
     from air_sdk.bc import CloudInitEndpointAPI
     from air_sdk.endpoints import (
         CheckpointEndpointAPI,
+        DeviceEndpointAPI,
+        DeviceInstructionEndpointAPI,
         FleetEndpointAPI,
         HistoryEndpointAPI,
         ImageEndpointAPI,
@@ -259,6 +265,18 @@ class AirApi:
         from .endpoints import CheckpointEndpointAPI
 
         return CheckpointEndpointAPI(self)
+
+    @property
+    def devices(self) -> DeviceEndpointAPI:
+        from .endpoints import DeviceEndpointAPI
+
+        return DeviceEndpointAPI(self)
+
+    @property
+    def device_instructions(self) -> DeviceInstructionEndpointAPI:
+        from .endpoints import DeviceInstructionEndpointAPI
+
+        return DeviceInstructionEndpointAPI(self)
 
     @property
     def histories(self) -> HistoryEndpointAPI:
@@ -591,6 +609,10 @@ class AirApi:
 from air_sdk.endpoints import (  # noqa: E402
     Checkpoint,
     CheckpointEndpointAPI,
+    Device,
+    DeviceEndpointAPI,
+    DeviceInstruction,
+    DeviceInstructionEndpointAPI,
     ImageEndpointAPI,
     ImagePublishAccessRecord,
     ImagePublishAccessRecordEndpointAPI,

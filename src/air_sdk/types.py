@@ -27,8 +27,15 @@ from typing import (
 
 if TYPE_CHECKING:
     from air_sdk.air_model import PrimaryKey
+    from air_sdk.endpoints.images import Image
     from air_sdk.endpoints.interfaces import Interface
-    from air_sdk.endpoints.nodes import Node
+    from air_sdk.endpoints.nodes import (
+        Node,
+        NodeAdvanced,
+        NodeCDROMWrite,
+        NodeLabels,
+        StoragePCIField,
+    )
     from air_sdk.endpoints.user_configs import UserConfig
 
 T = TypeVar('T')
@@ -210,6 +217,83 @@ class NodeRebuildPayload(TypedDict):
     """Payload for rebuilding a node."""
 
     id: Node | PrimaryKey
+
+
+class DevicePciConfig(TypedDict, total=False):
+    """How a device attaches to its parent over PCI.
+
+    Attributes:
+        pci_address: Slot on the parent in BDF notation (e.g. `0000:1a:00.0`).
+            Auto-assigned to the next free slot when omitted at create.
+    """
+
+    pci_address: str
+
+
+class DeviceVmConfig(TypedDict, total=False):
+    """The node a device runs, as read back; `{}` for a device with no OS.
+
+    Related objects come back as IDs (`image`, `cdrom`, `cloud_init`).
+    """
+
+    image: str
+    cpu: int
+    memory: int
+    storage: int
+    pos_x: int
+    pos_y: int
+    labels: NodeLabels | None
+    metadata: str | None
+    advanced: NodeAdvanced
+    cloud_init: dict[str, str | None]
+    cdrom: dict[str, str] | None
+    storage_pci: dict[str, StoragePCIField] | None
+    management_mac: str | None
+    management_ip: str | None
+    management_interfaces: dict[str, NodeManagementInterfaceInfo] | None
+    console_password: str
+
+
+class DeviceVmConfigWrite(TypedDict, total=False):
+    """The node configuration sent when creating or updating a device.
+
+    Required for an emulation type which boots an operating system, unless it
+    is hosted inside its parent with a default OS image (a DPU's BMC); rejected
+    for one which boots none. On update it **merges**: keys left out keep their
+    current value.
+
+    `image` may be omitted for an emulation type hosted inside its parent with
+    a default OS image (a DPU's BMC): the manifest's default is taken.
+
+    `cloud_init` is absent because it is read-only on both endpoints -- assign
+    it through `api.simulations.node_bulk_assign()`.
+
+    Attributes:
+        cpu_arch: Emulate an architecture other than the guest image's, e.g. an
+            ARM guest on an x86 simulator. Create-only.
+        platform_information_version: Pin the Platform Information version this
+            device's node resolves, instead of the default its OS image's
+            manifest points at. Create-only.
+        os_template_version: Pin the OS Template version, likewise. Create-only.
+    """
+
+    image: Image | PrimaryKey
+    cpu: int
+    memory: int
+    storage: int
+    pos_x: int
+    pos_y: int
+    labels: NodeLabels
+    metadata: str
+    advanced: NodeAdvanced
+    cdrom: NodeCDROMWrite | None
+    storage_pci: dict[str, StoragePCIField] | None
+    management_mac: str
+    management_ip: str
+    management_interfaces: dict[str, NodeManagementInterfaceInfo]
+    cpu_arch: str
+    platform_information_version: str
+    os_template_version: str
 
 
 class NodeManagementInterfaceInfo(TypedDict, total=False):

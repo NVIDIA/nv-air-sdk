@@ -322,7 +322,8 @@ class MarketplaceDemo(HistoryModelMixin, AirModel):
             preview: When ``true``, the demo is listed for all authenticated users
                 while provisioning stays restricted to the allow-list, and previewing
                 users may request access. Requires a restricted (non-public) outcome.
-                Defaults to ``false``.
+                When ``false``, asks to end preview. When omitted, the request keeps the
+                demo's current preview.
 
         Returns:
             MarketplaceDemo: the marketplace demo instance
@@ -810,7 +811,8 @@ class MarketplaceDemoEndpointAPI(BaseEndpointAPI[MarketplaceDemo]):
             preview: When ``true``, the demo is listed for all authenticated users
                 while provisioning stays restricted to the allow-list, and previewing
                 users may request access. Requires a restricted (non-public) outcome.
-                Defaults to ``false``.
+                When ``false``, asks to end preview. When omitted, the request keeps the
+                demo's current preview.
 
         Returns:
             MarketplaceDemo: the marketplace demo instance

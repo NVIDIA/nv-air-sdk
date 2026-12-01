@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES.
 # All rights reserved.
 # SPDX-License-Identifier: MIT
 
@@ -9,7 +9,7 @@ Stub file for plugin image manifests endpoint type hints.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Iterator, List
+from typing import Any, Iterator, List, Literal
 
 from air_sdk.air_model import AirModel, BaseEndpointAPI, PrimaryKey
 from air_sdk.endpoints.images import Image
@@ -46,6 +46,19 @@ class PluginImageManifest(AirModel):
         simulation_engine_versions: List of supported sim engine versions (optional)
         emulation_params: Emulation-specific parameters (optional)
         port_mapping_required: Whether port mapping is required (optional, read-only)
+        requires_parent: Whether an entity of this type plugs into a parent,
+            and so is served by `api.devices` rather than `api.nodes`
+        has_os: Whether an entity of this type boots an operating system
+            of its own
+        hosting: Where an entity of this type runs: `container` (its own
+            simulator container) or `parent` (inside its parent's, like a NIC
+            or a DPU's BMC); always `parent` for a type with no OS of its own
+        os_read_only: Whether the OS image is handed to the simulator as a
+            read-only file instead of a writable disk; only a type that boots
+            an OS hosted by its parent sets it
+        default_os_image: OS image used when an entity of this type is created
+            without one, a read-only `FILE` image; `None` when the type has no
+            default. The one hosting field that can change after create
         secrets: Secret file references (optional)
     """
 
@@ -65,6 +78,11 @@ class PluginImageManifest(AirModel):
     simulation_engine_versions: list[str] | None
     emulation_params: dict[str, Any] | None
     port_mapping_required: bool | None
+    requires_parent: bool | None
+    has_os: bool | None
+    hosting: Literal['container', 'parent'] | None
+    os_read_only: bool | None
+    default_os_image: Image | None
     secrets: list[PluginManifestSecret] | None
 
     @classmethod
@@ -101,29 +119,45 @@ class PluginImageManifest(AirModel):
         configure_simulator: dict[str, Any] = ...,
         simulation_engine_versions: list[str] = ...,
         emulation_params: EmulationParams | dict[str, Any] = ...,
+        default_os_image: Image | str | None = ...,
         secrets: list[PluginManifestSecret] = ...,
     ) -> None:
         """Update the manifest's properties.
 
+        `simulator_image`, `emulation_type`, `artifacts_directory`,
+        `requires_parent`, `has_os`, `hosting` and `os_read_only` are set at
+        create; the API accepts and ignores them here. `default_os_image` is
+        the one hosting field that moves.
+
         Args:
             docker_run_parameters: Docker runtime parameters
-            emulation_type: Type of emulation
+            emulation_type: Type of emulation (set at create; ignored here)
             platform_information: Platform configurations
-            simulator_image: Docker image for the simulator
+            simulator_image: Docker image for the simulator (set at create;
+                ignored here)
             simulator_resources: Resource requirements
             description: PluginImageManifest description
-            artifacts_directory: Directory path for simulator artifacts
+            artifacts_directory: Directory path for simulator artifacts (set at
+                create; ignored here)
             artifacts_directory_max_size_gb: Max size for artifacts dir
             boot_group: Boot group number
             configure_node_properties: Node configuration properties
             configure_simulator: Simulator configuration
             simulation_engine_versions: Supported engine versions
             emulation_params: Emulation parameters
+            default_os_image: OS image used when an entity of this type is
+                created without one - Image obj or ID, or `None` to clear it.
+                Must be a `COMPLETE` `FILE` image published at least as widely
+                as `simulator_image`, so everyone who can use the simulator
+                image can read it; only a manifest created with `has_os=True`,
+                `hosting='parent'` and `os_read_only=True` takes one
             secrets: Secret file references
 
         Example:
             >>> manifest.update(boot_group=2)
             >>> manifest.update(description='Updated manifest')
+            >>> manifest.update(default_os_image=bmc_os_image)
+            >>> manifest.update(default_os_image=None)  # back to no default
         """
         ...
 
@@ -209,6 +243,11 @@ class PluginImageManifestEndpointAPI(BaseEndpointAPI[PluginImageManifest]):
         configure_simulator: dict[str, Any] = ...,
         simulation_engine_versions: List[str] = ...,
         emulation_params: EmulationParams | dict[str, Any] = ...,
+        requires_parent: bool = ...,
+        has_os: bool = ...,
+        hosting: Literal['container', 'parent'] = ...,
+        os_read_only: bool = ...,
+        default_os_image: Image | str = ...,
         secrets: List[PluginManifestSecret] = ...,
         **kwargs: Any,
     ) -> PluginImageManifest:
@@ -230,6 +269,28 @@ class PluginImageManifestEndpointAPI(BaseEndpointAPI[PluginImageManifest]):
             configure_simulator: Simulator configuration (optional)
             simulation_engine_versions: Supported engine versions (optional)
             emulation_params: Emulation parameters (optional)
+            requires_parent: (optional) Whether an entity of this type plugs
+                into a parent, and so is served by `api.devices` rather than
+                `api.nodes`. Create-only
+            has_os: (optional) Whether an entity of this type boots an
+                operating system of its own. Create-only. A manifest setting
+                this False must also set `requires_parent` True
+            hosting: (optional) Where an entity of this type runs:
+                `container` (its own simulator container) or `parent` (inside
+                its parent's, like a NIC or a DPU's BMC). `parent` requires
+                `requires_parent=True`, and a manifest with `has_os=False` must
+                use it (the API fills it in when omitted, so such a manifest
+                reads back `parent`). Create-only
+            os_read_only: (optional) Whether the OS image is handed to the
+                simulator as a read-only file instead of a writable disk.
+                Requires `has_os=True` and `hosting='parent'`. Create-only
+            default_os_image: (optional) OS image used when an entity of this
+                type is created without one - Image obj or ID. Must be a
+                `COMPLETE` `FILE` image published at least as widely as
+                `simulator_image`, so everyone who can use the simulator image
+                can read it; requires `has_os=True`, `hosting='parent'` and
+                `os_read_only=True`. Unlike the other hosting fields it can be
+                changed later with `update()` or `patch()`
             secrets: Secret file references (optional)
             **kwargs: Additional fields
 
@@ -295,26 +356,40 @@ class PluginImageManifestEndpointAPI(BaseEndpointAPI[PluginImageManifest]):
         configure_simulator: dict[str, Any] = ...,
         simulation_engine_versions: List[str] = ...,
         emulation_params: EmulationParams | dict[str, Any] = ...,
+        default_os_image: Image | str | None = ...,
         secrets: List[PluginManifestSecret] = ...,
         **kwargs: Any,
     ) -> PluginImageManifest:
         """Update a manifest's properties.
 
+        `simulator_image`, `emulation_type`, `artifacts_directory`,
+        `requires_parent`, `has_os`, `hosting` and `os_read_only` are set at
+        create; the API accepts and ignores them here. `default_os_image` is
+        the one hosting field that moves.
+
         Args:
             pk: The manifest ID (string or UUID)
             docker_run_parameters: Docker runtime parameters
-            emulation_type: Type of emulation
+            emulation_type: Type of emulation (set at create; ignored here)
             platform_information: Platform configurations
-            simulator_image: Docker image for the simulator
+            simulator_image: Docker image for the simulator (set at create;
+                ignored here)
             simulator_resources: Resource requirements
             description: PluginImageManifest description
-            artifacts_directory: Directory path for simulator artifacts
+            artifacts_directory: Directory path for simulator artifacts (set at
+                create; ignored here)
             artifacts_directory_max_size_gb: Max size for artifacts dir
             boot_group: Boot group number
             configure_node_properties: Node configuration properties
             configure_simulator: Simulator configuration
             simulation_engine_versions: Supported engine versions
             emulation_params: Emulation parameters
+            default_os_image: OS image used when an entity of this type is
+                created without one - Image obj or ID, or `None` to clear it.
+                Must be a `COMPLETE` `FILE` image published at least as widely
+                as `simulator_image`, so everyone who can use the simulator
+                image can read it; only a manifest created with `has_os=True`,
+                `hosting='parent'` and `os_read_only=True` takes one
             secrets: Secret file references
             **kwargs: Additional fields to update
 
@@ -326,6 +401,8 @@ class PluginImageManifestEndpointAPI(BaseEndpointAPI[PluginImageManifest]):
             ...     pk='manifest-id-123',
             ...     boot_group=2,
             ... )
+            >>> # back to no default
+            >>> api.plugin_image_manifests.patch('manifest-id-123', default_os_image=None)
         """
         ...
 

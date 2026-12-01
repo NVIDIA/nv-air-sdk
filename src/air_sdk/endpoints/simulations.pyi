@@ -14,6 +14,7 @@ from typing import Any, Iterator, List, Literal
 
 from air_sdk.air_model import AirModel, BaseEndpointAPI, PrimaryKey
 from air_sdk.endpoints.checkpoints import CheckpointEndpointAPI
+from air_sdk.endpoints.devices import DeviceEndpointAPI
 from air_sdk.endpoints.history import History, HistoryModelMixin
 from air_sdk.endpoints.interfaces import InterfaceEndpointAPI
 from air_sdk.endpoints.links import LinkEndpointAPI
@@ -502,6 +503,19 @@ class Simulation(HistoryModelMixin, AirModel):
         Example:
             >>> for node in simulation.nodes.list():
             ...     print(node.name)
+        """
+        ...
+
+    @property
+    def devices(self) -> DeviceEndpointAPI:
+        """Query for the emulated children in the simulation.
+
+        Returns:
+            DeviceEndpointAPI instance filtered for this simulation's devices
+
+        Example:
+            >>> for device in simulation.devices.list():
+            ...     print(device.name, device.has_os)
         """
         ...
 

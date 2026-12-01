@@ -112,9 +112,14 @@ class Image(HistoryModelMixin, AirModel):
         default_password: Default password for the image
         emulation_type: The types of emulation the image supports
         emulation_version: The version of the emulation the image supports
-        provider: Provider of the image
+        provider: Provider of the image: `VM` (a disk image), `CONTAINER` (a simulator
+            image) or `FILE` (a raw file handed to a simulator as-is: the OS of a device
+            hosted inside its parent, such as a BMC, set as a manifest's default OS image
+            or passed as `vm_config.image`)
         published: Whether the image is published
         publicly_published: Whether a published image is publicly accessible
+        hidden: Whether the image is hidden from organizations that do not own it,
+            or None when the API does not report it
         upload_status: Status of the image upload
         last_uploaded_at: Timestamp when the image was last uploaded
         size: Size of the image
@@ -144,6 +149,7 @@ class Image(HistoryModelMixin, AirModel):
     provider: str
     published: bool
     publicly_published: bool
+    hidden: bool | None
     upload_status: str
     last_uploaded_at: datetime | None
     size: int
@@ -172,6 +178,7 @@ class Image(HistoryModelMixin, AirModel):
         emulation_type: list[str] = ...,
         emulation_version: str = ...,
         provider: str = ...,
+        hidden: bool = ...,
         notes: str | None = ...,
         release_notes: str | None = ...,
         user_manual: str | None = ...,
@@ -192,7 +199,11 @@ class Image(HistoryModelMixin, AirModel):
             includes_air_agent: Whether the image includes the Air agent
             emulation_type: The types of emulation the image supports
             emulation_version: The version of the emulation the image supports
-            provider: Provider of the image
+            provider: Provider of the image: `VM` (a disk image), `CONTAINER` (a simulator
+                image) or `FILE` (a raw file handed to a simulator as-is: the OS of a
+                device hosted inside its parent, such as a BMC, set as a manifest's
+                default OS image or passed as `vm_config.image`)
+            hidden: Whether to hide the image from organizations that do not own it
             notes: Notes about the image
             release_notes: Release notes for the image
             user_manual: User manual for the image
@@ -461,6 +472,7 @@ class ImageEndpointAPI(BaseEndpointAPI[Image]):
         emulation_type: list[str] = ...,
         emulation_version: str = ...,
         provider: str = ...,
+        hidden: bool = ...,
         filepath: str | Path = ...,
         timeout: timedelta | None = ...,
         max_workers: int = ...,
@@ -483,7 +495,11 @@ class ImageEndpointAPI(BaseEndpointAPI[Image]):
             includes_air_agent: Whether the image includes the Air agent
             emulation_type: The types of emulation the image supports
             emulation_version: The version of the emulation the image supports
-            provider: Provider of the image
+            provider: Provider of the image: `VM` (a disk image), `CONTAINER` (a simulator
+                image) or `FILE` (a raw file handed to a simulator as-is: the OS of a
+                device hosted inside its parent, such as a BMC, set as a manifest's
+                default OS image or passed as `vm_config.image`)
+            hidden: Whether to hide the image from organizations that do not own it
             filepath: Optional path to image file. If provided, uploads the image
                 after creation using upload.
             timeout: Timeout per part upload (default: DEFAULT_UPLOAD_TIMEOUT).
@@ -561,9 +577,10 @@ class ImageEndpointAPI(BaseEndpointAPI[Image]):
         cpu_arch: Literal['x86', 'ARM'] = ...,
         creator: str = ...,
         includes_air_agent: bool = ...,
-        provider: Literal['VM', 'CONTAINER'] = ...,
+        provider: Literal['VM', 'CONTAINER', 'FILE'] = ...,
         published: bool = ...,
         publicly_published: bool = ...,
+        hidden: bool = ...,
         upload_status: Literal[
             'READY',
             'UPLOADING',
@@ -592,9 +609,13 @@ class ImageEndpointAPI(BaseEndpointAPI[Image]):
             includes_air_agent: Whether the image includes the Air agent
             emulation_type: The types of emulation the image supports
             emulation_version: The version of the emulation the image supports
-            provider: Provider of the image
+            provider: Provider of the image: `VM` (a disk image), `CONTAINER` (a simulator
+                image) or `FILE` (a raw file handed to a simulator as-is: the OS of a
+                device hosted inside its parent, such as a BMC, set as a manifest's
+                default OS image or passed as `vm_config.image`)
             published: Whether the image is published
             publicly_published: Whether a published image is publicly accessible
+            hidden: Whether the image is hidden from organizations that do not own it
             upload_status: Status of the image upload
             last_uploaded_at: Timestamp when the image was last uploaded
             hash: Hash of the image

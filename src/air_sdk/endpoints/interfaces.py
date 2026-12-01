@@ -23,6 +23,7 @@ from air_sdk.bc import (
     InterfaceEndpointAPICompatMixin,
 )
 from air_sdk.endpoints import mixins
+from air_sdk.endpoints.devices import Device
 from air_sdk.endpoints.nodes import Node
 from air_sdk.utils import join_urls, raise_if_invalid_response, validate_payload_types
 
@@ -48,6 +49,9 @@ class Interface(BaseCompatMixin, InterfaceCompatMixin, AirModel):
     interface_role: str | None = field(default=None, repr=False)
     scalable_unit: int | None = field(default=None, repr=False)
     split: str | None = field(default=None, repr=False)
+    device: Device | None = field(
+        default=None, metadata=AirModel.FIELD_FOREIGN_KEY, repr=False
+    )
 
     @classmethod
     def get_model_api(cls) -> type[InterfaceEndpointAPI]:

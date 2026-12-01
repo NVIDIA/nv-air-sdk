@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES.
 # All rights reserved.
 # SPDX-License-Identifier: MIT
 
@@ -37,6 +37,13 @@ class PluginImageManifest(BaseCompatMixin, ManifestCompatMixin, AirModel):
     simulation_engine_versions: Optional[list[str]] = field(default=None, repr=False)
     emulation_params: Optional[dict[str, Any]] = field(default=None, repr=False)
     port_mapping_required: Optional[bool] = field(default=None, repr=False)
+    requires_parent: Optional[bool] = field(default=None, repr=False)
+    has_os: Optional[bool] = field(default=None, repr=False)
+    hosting: Optional[str] = field(default=None, repr=False)
+    os_read_only: Optional[bool] = field(default=None, repr=False)
+    default_os_image: Optional[Image] = field(
+        default=None, metadata=AirModel.FIELD_FOREIGN_KEY, repr=False
+    )
     secrets: Optional[list[dict[str, Any]]] = field(default=None, repr=False)
 
     @classmethod

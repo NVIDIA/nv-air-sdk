@@ -13,6 +13,10 @@ importing directly.
 __all__ = [
     'Checkpoint',
     'CheckpointEndpointAPI',
+    'Device',
+    'DeviceEndpointAPI',
+    'DeviceInstruction',
+    'DeviceInstructionEndpointAPI',
     'CloudInit',
     'CloudInitEndpointAPI',
     'Fleet',
@@ -104,6 +108,11 @@ __all__ = [
 from air_sdk.bc.cloud_init import CloudInit, CloudInitEndpointAPI
 from air_sdk.endpoints import mixins
 from air_sdk.endpoints.checkpoints import Checkpoint, CheckpointEndpointAPI
+from air_sdk.endpoints.device_instructions import (
+    DeviceInstruction,
+    DeviceInstructionEndpointAPI,
+)
+from air_sdk.endpoints.devices import Device, DeviceEndpointAPI
 from air_sdk.endpoints.fleets import Fleet, FleetEndpointAPI
 from air_sdk.endpoints.history import History, HistoryEndpointAPI
 from air_sdk.endpoints.image_publish_access_records import (

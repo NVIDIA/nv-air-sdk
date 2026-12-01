@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES.
 # All rights reserved.
 # SPDX-License-Identifier: MIT
 from __future__ import annotations
@@ -31,6 +31,12 @@ class FileData(_FileDataRequired, total=False):
 
 class InitData(TypedDict):
     hostname: str  # The hostname to set for the node
+
+
+class ReachabilityCheck(TypedDict, total=False):
+    reachability_ip: str | None  # IPv4 address to check
+    timeout: int  # How long to wait for the check, in seconds
+    vrf: str | None  # VRF to check reachability in
 
 
 class ShellDataResponse(ShellData):

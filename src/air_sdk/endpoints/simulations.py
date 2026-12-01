@@ -40,6 +40,7 @@ from air_sdk.utils import wait_for_state as wait_for_state_util
 
 if TYPE_CHECKING:
     from air_sdk.endpoints.checkpoints import CheckpointEndpointAPI
+    from air_sdk.endpoints.devices import DeviceEndpointAPI
     from air_sdk.endpoints.interfaces import InterfaceEndpointAPI
     from air_sdk.endpoints.links import LinkEndpointAPI
     from air_sdk.endpoints.node_instructions import NodeInstructionEndpointAPI
@@ -159,6 +160,14 @@ class Simulation(HistoryModelMixin, BaseCompatMixin, SimulationCompatMixin, AirM
         from air_sdk.endpoints.nodes import NodeEndpointAPI
 
         return NodeEndpointAPI(
+            self.__api__, default_filters={'simulation': str(self.__pk__)}
+        )
+
+    @property
+    def devices(self) -> DeviceEndpointAPI:
+        from air_sdk.endpoints.devices import DeviceEndpointAPI
+
+        return DeviceEndpointAPI(
             self.__api__, default_filters={'simulation': str(self.__pk__)}
         )
 
