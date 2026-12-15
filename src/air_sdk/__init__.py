@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 """
-NVIDIA Air SDK.
+NVIDIA DSX Air SDK.
 
 This is the API reference for the `air_sdk` package. Use the navigation
 to browse individual modules:

@@ -46,6 +46,7 @@ class Device(AirModel):
     parent: Node | Device = field(metadata=AirModel.FIELD_FOREIGN_KEY, repr=False)
     has_os: bool = field(repr=False)
     emulation_type: Optional[str] = field(repr=False)
+    hw_type: Optional[str] = field(repr=False)
     model: Optional[str] = field(repr=False)
     number_of_ports: Optional[int] = field(repr=False)
     port_type: Optional[str] = field(repr=False)

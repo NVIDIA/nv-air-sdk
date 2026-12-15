@@ -13,6 +13,7 @@ from typing import Any, Iterator, List, Literal, TypedDict
 from air_sdk.air_model import AirModel, BaseEndpointAPI, PrimaryKey
 from air_sdk.bc.cloud_init import CloudInit
 from air_sdk.endpoints import UserConfig
+from air_sdk.endpoints.checkpoints import Checkpoint
 from air_sdk.endpoints.devices import Device, DeviceEndpointAPI
 from air_sdk.endpoints.history import HistoryModelMixin
 from air_sdk.endpoints.images import Image
@@ -482,6 +483,42 @@ class Node(HistoryModelMixin, AirModel):
 
         Example:
             >>> node.rebuild()
+        """
+        ...
+
+    def remove_snapshots(
+        self,
+        *,
+        checkpoint: Checkpoint | PrimaryKey | None = None,
+        all_checkpoints: bool = False,
+    ) -> None:
+        """Remove this node's saved state from one checkpoint or all of them.
+
+        While a checkpoint holds a node, some of the node's settings, such as its
+        image, storage size and management MACs, are locked. Removing the node's
+        snapshot unlocks them once no checkpoint holds the node. The next start from
+        the checkpoint boots this node fresh while every other node is restored.
+
+        The simulation must be ``INACTIVE`` and a given checkpoint must be
+        ``COMPLETE`` and hold this node. A checkpoint left holding no nodes is
+        deleted. With ``all_checkpoints`` the removal is all-or-nothing: if any
+        checkpoint refuses, none are changed.
+
+        Args:
+            checkpoint: The checkpoint object or ID to remove the node from
+            all_checkpoints: Remove the node from every checkpoint instead
+
+        Raises:
+            ValueError: Unless exactly one of ``checkpoint`` or
+                ``all_checkpoints=True`` is given
+            AirUnexpectedResponse: If the API refuses the removal
+
+        Example:
+            >>> # Remove the node from a single checkpoint
+            >>> node.remove_snapshots(checkpoint=checkpoint)
+
+            >>> # Remove the node from every checkpoint
+            >>> node.remove_snapshots(all_checkpoints=True)
         """
         ...
 
@@ -982,6 +1019,44 @@ class NodeEndpointAPI(BaseEndpointAPI[Node]):
 
             >>> # Rebuild using node ID
             >>> api.nodes.rebuild(node='node-uuid-123')
+        """
+        ...
+
+    def remove_snapshots(
+        self,
+        *,
+        node: Node | PrimaryKey,
+        checkpoint: Checkpoint | PrimaryKey | None = None,
+        all_checkpoints: bool = False,
+    ) -> None:
+        """Remove a node's saved state from one checkpoint or all of them.
+
+        While a checkpoint holds a node, some of the node's settings, such as its
+        image, storage size and management MACs, are locked. Removing the node's
+        snapshot unlocks them once no checkpoint holds the node. The next start from
+        the checkpoint boots the node fresh while every other node is restored.
+
+        The simulation must be ``INACTIVE`` and a given checkpoint must be
+        ``COMPLETE`` and hold the node. A checkpoint left holding no nodes is
+        deleted. With ``all_checkpoints`` the removal is all-or-nothing: if any
+        checkpoint refuses, none are changed.
+
+        Args:
+            node: The node object or node ID
+            checkpoint: The checkpoint object or ID to remove the node from
+            all_checkpoints: Remove the node from every checkpoint instead
+
+        Raises:
+            ValueError: Unless exactly one of ``checkpoint`` or
+                ``all_checkpoints=True`` is given
+            AirUnexpectedResponse: If the API refuses the removal
+
+        Example:
+            >>> # Remove the node from a single checkpoint
+            >>> api.nodes.remove_snapshots(node=node, checkpoint=checkpoint)
+
+            >>> # Remove the node from every checkpoint, using the node ID
+            >>> api.nodes.remove_snapshots(node='node-uuid-123', all_checkpoints=True)
         """
         ...
 

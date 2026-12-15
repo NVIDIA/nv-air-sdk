@@ -24,6 +24,7 @@ from air_sdk.types import NodeBreakoutOption, NodeManagementInterfaceInfo
 from air_sdk.utils import join_urls, raise_if_invalid_response, validate_payload_types
 
 if TYPE_CHECKING:
+    from air_sdk.endpoints.checkpoints import Checkpoint
     from air_sdk.endpoints.devices import Device, DeviceEndpointAPI
     from air_sdk.endpoints.interfaces import Interface, InterfaceEndpointAPI
     from air_sdk.endpoints.links import LinkEndpointAPI
@@ -84,6 +85,9 @@ class Node(HistoryModelMixin, BaseCompatMixin, NodeCompatMixin, AirModel):
 
     def rebuild(self, **kwargs: Any) -> None:
         self.model_api.rebuild(node=self, **kwargs)
+
+    def remove_snapshots(self, **kwargs: Any) -> None:
+        self.model_api.remove_snapshots(node=self, **kwargs)
 
     def breakout_options(self, **kwargs: Any) -> dict[str, NodeBreakoutOption]:
         return self.model_api.breakout_options(node=self, **kwargs)
@@ -165,6 +169,7 @@ class NodeEndpointAPI(
     API_PATH = 'simulations/nodes/'
     sim_path = 'simulations/'
     from_system_node_path = 'from-system-node/'
+    REMOVE_SNAPSHOTS_PATH = 'remove-snapshots'
     BREAKOUT_OPTIONS_PATH = 'breakout-options'
     model = Node
 
@@ -211,4 +216,25 @@ class NodeEndpointAPI(
             resolved_node = self.get(node)
         resolved_node.simulation.node_bulk_rebuild(
             nodes=[kwargs | {'id': resolved_node.id}]
+        )
+
+    @validate_payload_types
+    def remove_snapshots(
+        self,
+        *,
+        node: Node | PrimaryKey,
+        checkpoint: Checkpoint | PrimaryKey | None = None,
+        all_checkpoints: bool = False,
+    ) -> None:
+        if (checkpoint is None) == (all_checkpoints is not True):
+            raise ValueError(
+                'Specify exactly one of `checkpoint` or `all_checkpoints=True`.'
+            )
+        body: dict[str, Any] = (
+            {'all_checkpoints': True} if all_checkpoints else {'checkpoint': checkpoint}
+        )
+        url = mixins.build_resource_url(self.url, node, self.REMOVE_SNAPSHOTS_PATH)
+        response = self.__api__.client.patch(url, data=mixins.serialize_payload(body))
+        raise_if_invalid_response(
+            response, status_code=HTTPStatus.NO_CONTENT, data_type=None
         )

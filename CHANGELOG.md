@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [1.14.0] - 2026-12-07
+- The package description on PyPI and the heading of the API reference use the product name NVIDIA DSX Air.
+- Added `hw_type` to `Device`: the hardware type of the device's emulation type, such as `NIC` or `DPU`. It is read-only, and is `None` for a device whose emulation type has not been classified.
+
 # [1.13.0] - 2026-12-01
 - `api.devices.create()` and `api.devices.list()` take a device as `parent` (a DPU) as well as a node, so a device that hosts others is used like a node: `bmc = dpu.add_device(name='bmc1', emulation_type='BMC')`, `dpu.list_devices()`, `dpu.devices.list()`. Needs an API with the matching change.
 - `Device.parent` is the `Node` a device plugs into, or the `Device` hosting it (a DPU for its BMC), and the new read-only `Device.parent_type` (`node` or `device`) says which without a request. Against an Air release that does not report `parent_type` yet, every parent is a node and `parent_type` reads `node`.
@@ -14,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `hidden` to `Image`, which hides an image from organizations that do not own it.
 - Added `image_provider` and `image_hidden` to `ImagePublishAccessRecord`, which report the provider and `hidden` value of the record's image.
 - Reading the ID of a related object no longer requires an API call.
+- Added `Node.remove_snapshots()` and `api.nodes.remove_snapshots()` to remove a node's saved state from one checkpoint or all of them, unlocking its image and other checkpoint-locked settings. Pass `checkpoint=` for one checkpoint or `all_checkpoints=True` for all of them. The next start from that checkpoint boots the node fresh while every other node is restored, and a checkpoint left holding no nodes is deleted. The simulation must be `INACTIVE`. Needs an Air release that includes this endpoint.
+- The checkpoints example notebook shows how to remove a node from a checkpoint.
 - Added support for emulated nodes and devices.
 - Added device instructions: a new `api.device_instructions` endpoint and `Device.instructions`.
 - Added `device` to `Interface`, so `api.interfaces.create()` can attach an interface to a device, and `api.interfaces.list(device=...)` lists the interfaces of a device.

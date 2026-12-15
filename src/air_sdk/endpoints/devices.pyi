@@ -49,6 +49,8 @@ class Device(AirModel):
             BMC) boots one but runs no Air agent, so it takes no
             instructions either, and it is reset with its parent
         emulation_type: Emulation type of this device (e.g. `NIC_ETHERNET`)
+        hw_type: Hardware type of this device's emulation type (e.g. `NIC`).
+            Read-only. `None` when the emulation type has not been classified
         model: Hardware model this device emulates (e.g. `connectx7`)
         number_of_ports: Ports this device emulates, as resolved at create --
             it can differ from what was requested. `None` when the platform
@@ -69,6 +71,7 @@ class Device(AirModel):
     parent: Node | Device
     has_os: bool
     emulation_type: str | None
+    hw_type: str | None
     model: str | None
     number_of_ports: int | None
     port_type: str | None
