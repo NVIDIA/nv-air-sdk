@@ -31,7 +31,8 @@ class PluginImageManifest(AirModel):
 
     Attributes:
         id: Unique identifier for the manifest (required)
-        org_name: Organization name that owns this manifest (read-only, set by API)
+        org_name: Organization name that owns this manifest (read-only, set by
+            API); `None` when the simulator image belongs to no organization
         docker_run_parameters: Docker container runtime parameters (required)
         emulation_type: Type of emulation (required)
         platform_information: Dictionary of platform configurations (required)
@@ -63,7 +64,7 @@ class PluginImageManifest(AirModel):
     """
 
     id: str
-    org_name: str
+    org_name: str | None
     docker_run_parameters: dict[str, Any]
     emulation_type: str
     platform_information: dict[str, Any]

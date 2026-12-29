@@ -125,6 +125,8 @@ class Node(HistoryModelMixin, AirModel):
         management_interfaces: Mapping of interface name to management address
             info (for example `eth0`, `eth1`). Absent when the node has no
             management addresses.
+        console_password: Password for signing in to the node's VNC console.
+            Read-only.
         emulation_type: Emulation type this node was created with, or `None`
             for a node with no simulator behind it
         model: Hardware model the node emulates
@@ -156,6 +158,7 @@ class Node(HistoryModelMixin, AirModel):
     cdrom: NodeCDROM | None
     storage_pci: dict[str, StoragePCIField] | None
     management_interfaces: dict[str, NodeManagementInterfaceInfo] | None
+    console_password: str
     emulation_type: str | None
     model: str | None
     number_of_ports: int | None

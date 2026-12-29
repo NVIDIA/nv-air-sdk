@@ -54,6 +54,7 @@ class Node(HistoryModelMixin, BaseCompatMixin, NodeCompatMixin, AirModel):
     labels: dict[str, Any] | None = field(repr=False)
     metadata: str | None = field(repr=False)
     advanced: dict[str, Any] = field(repr=False)
+    console_password: str = field(repr=False)
     management_interfaces: dict[str, NodeManagementInterfaceInfo] | None = field(
         default=None, repr=False
     )

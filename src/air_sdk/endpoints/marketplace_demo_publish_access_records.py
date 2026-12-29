@@ -54,7 +54,9 @@ class MarketplaceDemoPublishAccessRecord(AirModel):
     id: str = field(repr=False)
     created: datetime = field(repr=False)
     modified: datetime = field(repr=False)
-    marketplace_demo: MarketplaceDemo = field(metadata=AirModel.FIELD_FOREIGN_KEY)
+    marketplace_demo: MarketplaceDemo = field(
+        metadata=AirModel.FIELD_FOREIGN_KEY, repr=False
+    )
     marketplace_demo_name: str
     requested_by: str | None = field(repr=False)
     requested_at: datetime | None = field(repr=False)

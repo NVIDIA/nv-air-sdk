@@ -49,7 +49,7 @@ class ImagePublishAccessRecord(AirModel):
     id: str = field(repr=False)
     created: datetime = field(repr=False)
     modified: datetime = field(repr=False)
-    image: Image = field(metadata=AirModel.FIELD_FOREIGN_KEY)
+    image: Image = field(metadata=AirModel.FIELD_FOREIGN_KEY, repr=False)
     image_name: str
     image_version: str
     image_provider: str | None = field(repr=False)

@@ -254,7 +254,6 @@ class NodeCompatMixin(AirModelCompatMixin):
     # Fields that were removed in v3
     _REMOVED_FIELDS = [
         'boot_group',
-        'console_password',
         'console_port',
         'console_url',
         'console_username',

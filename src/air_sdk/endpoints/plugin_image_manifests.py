@@ -23,7 +23,7 @@ class PluginImageManifest(BaseCompatMixin, ManifestCompatMixin, AirModel):
     _READ_ONLY_FIELDS = ['org_name']
 
     id: str
-    org_name: str
+    org_name: Optional[str]
     docker_run_parameters: dict[str, Any] = field(repr=False)
     emulation_type: str = field(repr=False)
     platform_information: dict[str, Any] = field(repr=False)

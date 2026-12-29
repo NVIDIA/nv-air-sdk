@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [1.15.0] - 2026-12-28
+- Fixed `repr()` of a publish access record sending an API request. Printing an `ImagePublishAccessRecord` or a `MarketplaceDemoPublishAccessRecord`, as a debugger, a log line or an interactive prompt does, fetched the record's image or marketplace demo with a `GET`, and raised when that request failed. The representation now shows the record's own fields and sends no request. `record.image` and `record.marketplace_demo` still load the related object when read.
+- Added `console_password` to `Node`: the password for signing in to the node's VNC console. It is read-only and always present, so loading a node from an Air release that does not report it raises `AirModelAttributeError`. It is left out of a printed node so the password does not end up in logs, and loading a node no longer warns that the SDK failed to assign the `console_password` field.
+- Passing `console_password` when creating or updating a node is no longer silently ignored. It is sent to the API, which rejects it because the password is read-only, so remove it from those calls.
+
+# [1.14.1] - 2026-12-22
+- Fixed a spurious warning on plugin image manifests whose simulator image belongs to no organization. The API reports `org_name` as `None` for such a manifest, and `api.plugin_image_manifests.list()`, `get()` and `create()` raised a `UserWarning` ending in "Consider updating your SDK" for each one, although no newer SDK changed it. `PluginImageManifest.org_name` is now typed `str | None` and reads `None` without a warning.
+
 # [1.14.0] - 2026-12-07
 - The package description on PyPI and the heading of the API reference use the product name NVIDIA DSX Air.
 - Added `hw_type` to `Device`: the hardware type of the device's emulation type, such as `NIC` or `DPU`. It is read-only, and is `None` for a device whose emulation type has not been classified.
